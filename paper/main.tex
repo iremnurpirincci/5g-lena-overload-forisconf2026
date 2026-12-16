@@ -1,0 +1,583 @@
+%% ForisConf December 2026 -- camera-ready version (Paper 50)
+%% Template: ForisConf paper kit v1.0 (IEEEtran v1.8b, conference mode). Layout unchanged.
+
+\documentclass[conference,a4paper]{IEEEtran}
+
+\usepackage{forisconf}   % ForisConf conference line on page 1. Do not remove.
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{booktabs}
+\usepackage{array}
+\allowdisplaybreaks[1] % let the three-line display (1)--(3) break across columns
+
+%% Set to \anontrue for the anonymous version, \anonfalse for the named version.
+\newif\ifanon
+\anonfalse
+
+\begin{document}
+
+\title{Impact of Offered Load on Throughput, Undelivered Traffic and Delay in a 5G NR Cell Simulated with ns-3 5G-LENA}
+
+\ifanon
+\author{\IEEEauthorblockN{Anonymous Author(s)}}
+\else
+\author{\IEEEauthorblockN{\.{I}rem Nur Pirin\c{c}\c{c}i}
+\IEEEauthorblockA{\textit{Department of Computer Engineering} \\
+\textit{Yalova University}\\
+Yalova, T\"urkiye \\
+200101012@ogrenci.yalova.edu.tr}
+\and
+\IEEEauthorblockN{Yunus \"Ozen}
+\IEEEauthorblockA{\textit{Department of Computer Engineering} \\
+\textit{Yalova University}\\
+Yalova, T\"urkiye \\
+yunus.ozen@yalova.edu.tr}
+}
+\fi
+
+\maketitle
+
+\begin{abstract}
+How a fifth-generation New Radio (5G NR) cell degrades beyond its capacity
+matters for network dimensioning and for resilience to excessive traffic. We
+quantify how downlink throughput, the undelivered fraction of the traffic and
+the mean delay change with the offered load in a single cell simulated with
+the ns-3 5G-LENA reference example, which carries a best-effort (BE) and a
+low-latency flow on separate bandwidth parts (BWPs). The aggregate BE load is
+swept from 10 to 819 Mbps with two, four and eight users and ten seeds per
+configuration. Near the gNB the cell saturates at a plateau of about 174 or
+190 Mbps. The lower value, and a small coupling of the low-latency delay to
+the BE load, occur when a low-latency user switches its primary BWP to the BE
+BWP through the simulator's received-power-based BWP switch, as a control run
+without the switch confirms. At 409.6 Mbps, 55 percent of the BE traffic is
+undelivered, for every user count, QoS flow type and window length tested;
+the share discarded by the radio link control layer and the delay are instead
+set by the packet delay budget of the flow and by the window. At 100 m in
+non-line-of-sight with shadowing, the plateau drops to 5--155 Mbps depending
+on the seed, and a low-rate user on the overloaded BWP is protected by
+round-robin and proportional-fair scheduling but starved in three of ten
+seeds under max-rate scheduling. No attack traffic is modelled; we only
+outline implications for volumetric flooding.
+\end{abstract}
+
+\begin{IEEEkeywords}
+5G NR, 5G-LENA, bandwidth part, ns-3, overload, RLC discard, saturation
+\end{IEEEkeywords}
+
+%% ---------------------------------------------------------------------------
+\section{Introduction}
+5G NR was designed to serve enhanced mobile broadband and low-latency services
+over a flexible air interface with multiple numerologies and bandwidth parts
+(BWPs) \cite{ts38300,ts38211}. Peak rates are often quoted, but operators and
+researchers also need to know what happens when the offered traffic
+approaches and exceeds the capacity of a cell: where saturation begins, how
+much throughput is left, and how quickly undelivered traffic and delay grow.
+The question is also relevant to security, because a volumetric flooding
+attack appears to the radio access network (RAN) as excessive offered load;
+this paper, however, studies controlled overload and not attacks.
+
+Simulation makes such measurements repeatable: the ns-3 simulator \cite{riley2010,ns3web} and its 5G-LENA NR module
+\cite{patriciello2019,lenaweb} provide a full protocol stack, 3GPP channel
+models \cite{tr38901,zugno2020} and a calibration against 3GPP reference
+results \cite{koutlia2022}. Studies that use 5G-LENA usually target new
+scheduling or quality-of-service (QoS) mechanisms
+\cite{koutlia2023xr,larranaga2023}, while security studies of flooding in 5G
+focus on detecting the attack traffic \cite{sousa2023,siriwardhana2025nidd}.
+What is missing is a transparent, quantitative description of how a single NR
+cell behaves under overload, which protocol mechanisms determine the
+undelivered traffic and the delay, and whether a low-latency service on a
+separate BWP is affected.
+
+We ask: (i) at what offered load does a single NR cell saturate, and what
+throughput does it sustain beyond that point; (ii) how do the undelivered
+traffic and the delay evolve with load, and does the number of users matter;
+and (iii) is a low-latency flow on a separate BWP, or a low-rate user on the
+same BWP, affected by BE overload. Our contributions are:
+\begin{enumerate}
+\item a reproducible load sweep of the unmodified 5G-LENA reference example,
+with explicit metrics and the radio link control (RLC) discard rule that
+shapes the overload behaviour identified in the code and counted in every run;
+\item evidence that, for two, four and eight users, the degradation follows
+the aggregate offered load and not the number of users;
+\item the identification, confirmed by a control experiment, of the
+received-power-based primary-BWP switch as the cause of two plateau values and
+of a small coupling between BE load and low-latency delay;
+\item generality checks with a non-guaranteed-bit-rate (non-GBR) QoS flow, a
+five times longer window, proportional-fair (PF) and max-rate (MR) schedulers,
+and line-of-sight (LOS), non-LOS (NLOS), shadowing and fading channels at
+100 m.
+\end{enumerate}
+
+%% ---------------------------------------------------------------------------
+\section{Related Work}\label{sec:related}
+Mezzavilla \textit{et al.} \cite{mezzavilla2018} presented an end-to-end ns-3
+module for millimeter-wave cellular systems. 5G-LENA \cite{patriciello2019}
+extended this line of work towards 3GPP NR with NR numerologies, BWPs and
+NR-compliant medium access control (MAC) and physical (PHY) layers; it was
+calibrated against 3GPP reference scenarios \cite{koutlia2022}, and its
+TR~38.901 channel model was validated in \cite{zugno2020}. Koutlia
+\textit{et al.} \cite{koutlia2023xr} evaluated QoS-aware MAC schedulers for
+extended reality and mixed traffic, and Larra\~{n}aga \textit{et al.}
+\cite{larranaga2023} implemented configured-grant scheduling for
+ultra-reliable low-latency communication. Unlike these works, we do not
+propose a mechanism: we characterize the default behaviour beyond the cell
+capacity and test how far it depends on the defaults.
+
+Surveys of 5G threats identify DoS and resource exhaustion as major concerns
+\cite{ahmad2018}; radio-level jamming and spoofing were analysed for LTE in
+\cite{lichtman2016}, and DDoS attacks in IP networks were classified in
+\cite{mirkovic2004}. Sousa \textit{et al.} \cite{sousa2023} generated flooding
+attacks with 5G-LENA to train intrusion detectors, and Siriwardhana
+\textit{et al.} \cite{siriwardhana2025nidd} released a labelled 5G intrusion
+dataset. These works treat flooding as a detection problem; our results
+describe how the RAN degrades under the excessive load that a volumetric
+flood would cause, without modelling the attack itself.
+
+%% ---------------------------------------------------------------------------
+\section{Simulation Environment and Methodology}\label{sec:method}
+
+\subsection{Software}
+All simulations use ns-3.49 with the 5G-LENA \texttt{nr} module release v5.3
+(unmodified, tag v5.3). The main sweep was compiled with Apple clang 17.0.0
+(build profile \texttt{default}) on macOS (Apple M1). The additional experiments of
+Section~\ref{sec:addexp} were run with the same sources and build profile
+compiled with GCC 11.4 (Ubuntu 22.04) and GCC 13.3 (Ubuntu 24.04). On all
+50 macOS runs that we re-ran (20 of the main sweep, 30 asymmetric), these
+builds give identical packet and byte counts; 47 outputs are byte-identical
+and three differ in the sixth significant digit of a mean delay.
+
+\subsection{Scenario and Radio Configuration}
+The main results use the 5G-LENA reference example \texttt{cttc-nr-demo}
+without code changes; Table~\ref{tab:params} lists its configuration as read
+from the example and from the default attribute values of the module. One gNB
+serves user equipment (UE) devices placed uniformly at random in a
+3~m~$\times$~3~m area next to it. BWP~0 carries the low-latency (ULL) and
+BWP~1 the BE traffic; the gNB maps traffic to BWPs by the QoS flow type, but
+if a UE has switched its primary BWP, all its downlink is scheduled there
+(Section~\ref{sec:ull}).
+
+\begin{table}[t]
+\caption{Simulation Parameters of \texttt{cttc-nr-demo} (ns-3.49, nr v5.3)}
+\label{tab:params}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.27\columnwidth}>{\raggedright\arraybackslash}p{0.69\columnwidth}@{}}
+\toprule
+Parameter & Value \\
+\midrule
+Bands / BWPs & 2 bands, each 1 CC with 1 BWP of 50 MHz; PRB overhead 4\% \\
+BWP 0 (ULL) & 28 GHz, numerology 4 (240 kHz SCS), 16 PRBs \\
+BWP 1 (BE) & 28.2 GHz, numerology 2 (60 kHz SCS), 66 PRBs \\
+Tx power & 35 dBm in total, split by bandwidth (32 dBm per BWP) \\
+Antennas & gNB $4\times8$, UE $2\times4$, isotropic elements; ideal
+direct-path beamforming; single layer \\
+Channel & 3GPP UMi street canyon \cite{tr38901}, shadowing off \\
+LOS condition & 3GPP UMi LOS probability (1 for $d_\mathrm{2D}\le18$ m),
+never updated, so all UEs are in LOS \\
+Geometry & gNB at (0,0), 10 m high; UEs at $x,y\sim\mathcal{U}[0,3]$ m,
+1.5 m high (2D distance 0--4.2 m) \\
+AMC / errors & Error-model-based AMC, LTE MI-based error model,
+LTE MCS table (MCS 0--28, up to 64QAM); HARQ up to 3 retransmissions \\
+BWP switch & UE switches its primary BWP if another BWP of the cell has a
+3 dB higher RSRP (\texttt{NrUeRrc::BwpSwitchHysteresis}) \\
+Scheduler & Time-division round robin (RR); all slots flexible \\
+RLC & UM; Tx buffer 999\,999\,999 B (set by the example) \\
+RLC discard & \texttt{EnablePdcpDiscarding} = true, \texttt{DiscardTimerMs} = 0,
+so the timer equals the PDB: 100 ms (BE), 10 ms (ULL) \\
+Core network & Remote host link 100 Gb/s, MTU 2500 B, 0 ms delay \\
+QoS flows & BE: \texttt{GBR\_CONV\_VOICE}; ULL: \texttt{NGBR\_LOW\_LAT\_EMBB} \\
+Traffic & Downlink UDP, constant bit rate; ULL 100 B at 10\,000 pkt/s;
+BE 1252 B at $\lambda_{\mathrm{BE}}$ \\
+Timing & Applications 0.4--1.0 s, $T_\mathrm{w}=0.6$ s; seeds \texttt{RngRun} 1--10 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Traffic Model and Main Sweep}
+All traffic is downlink UDP with constant packet inter-arrival times from a
+remote host behind the core network. The UEs are assigned alternately to the
+two traffic types, so a cell with $N$ UEs has $N/2$ ULL and $N/2$ BE UEs. Each
+ULL UE receives 100-byte packets at 10\,000 packets/s (about 10 Mbps at the
+IP layer), and each BE UE 1252-byte packets at rate $\lambda_{\mathrm{BE}}$.
+The applications run from 0.4 to 1.0 s, a window of $T_\mathrm{w}=0.6$ s.
+We vary $\lambda_{\mathrm{BE}} \in \{1000, 2500, 5000, 10\,000, 20\,000,
+40\,000\}$ packets/s (about 10 to 400 Mbps per BE UE) in cells with two and
+four UEs, each with seeds (\texttt{RngRun}) 1 to 10, which change the UE
+positions (120 runs), and add $\lambda_{\mathrm{BE}} \in \{12\,000, \ldots,
+18\,000\}$ for two UEs (40 runs). In the asymmetric experiment of
+Section~\ref{sec:victim}, a copy of the example with one extra option gives
+the second BE UE of a four-UE cell its own rate: the overloading UE receives
+$\lambda_{\mathrm{BE}} \in \{10\,000, 20\,000, 40\,000\}$ packets/s and the
+victim 1000 packets/s (30 runs). Results are the mean over the seeds with a
+95\% confidence interval (CI) from the $t$ distribution.
+
+\subsection{Additional Experiments}\label{sec:addexp}
+We ran 600 further runs with a program generated from \texttt{cttc-nr-demo}
+by a script that only adds command-line options; with default options its
+output equals that of the example. All
+settings not named here are those of Table~\ref{tab:params}, and all
+campaigns use seeds 1 to 10. (a) QoS and window: the BE flow uses
+\texttt{NGBR\_VIDEO\_TCP\_DEFAULT} (5QI 9, PDB 300 ms in the module, mapped
+to BWP~1), and/or the simulation ends at 3.4 s ($T_\mathrm{w}=3$ s); two UEs,
+$\lambda_{\mathrm{BE}}\in\{5000,10\,000,20\,000,40\,000\}$. (b) Schedulers:
+\texttt{NrMacSchedulerTdmaPF} (default attributes) for the symmetric sweep
+with two and four UEs and for the asymmetric experiment; the asymmetric
+experiment is also repeated with RR, PF and max rate
+(\texttt{NrMacSchedulerTdmaMR}) in the NLOS channel of (c), with an
+additional reference load of 100 packets/s for the overloading UE.
+(c) Channels: the UE area is shifted by 100 m along $x$ (2D distance
+100--103.0 m), with the condition forced to LOS or NLOS and shadowing on;
+in a fading variant the UEs also move at 3 m/s, so the Doppler terms of the
+TR~38.901 model make the small-scale fading time-varying, and the channel
+parameters are updated every 10 ms. (d) BWP switch off: hysteresis set to
+1000 dB, two and four UEs. (e) Eight UEs at the aggregate BE loads of
+51.2 to 409.6 Mbps.
+
+\subsection{Metrics}
+Per-flow statistics are collected with FlowMonitor \cite{carneiro2009} at
+the IP layer, so packet sizes include the UDP and IP headers (1280 bytes for
+a BE packet). For each traffic type we sum the flows $k$ of all UEs of that
+type. With $R_k$ and $T_k$ the received and transmitted bytes,
+$\mathit{Rx}_k$ and $\mathit{Tx}_k$ the received and transmitted packet
+counts, and $d_k$ the sum of the one-way delays of the received packets of
+flow $k$, the throughput, the undelivered fraction and the mean delay are
+\begin{align}
+S &= \frac{8 \sum_k R_k}{T_\mathrm{w}}, \label{eq:thr}\\
+U &= \frac{\sum_k (\mathit{Tx}_k - \mathit{Rx}_k)}{\sum_k \mathit{Tx}_k}, \label{eq:und}\\
+\bar{D} &= \frac{\sum_k d_k}{\sum_k \mathit{Rx}_k}. \label{eq:delay}
+\end{align}
+The offered load $G$ is computed as in (\ref{eq:thr}) from the transmitted
+bytes. $U$ counts every packet that has not reached the UE by the end of the
+simulation, whether discarded, queued or in flight.
+
+The RLC transmit buffer (about 1 GB) is never filled. However, the RLC
+unacknowledged mode (UM) entity of 5G-LENA applies a discard rule that is
+enabled by default: when a new packet arrives and the packet at the head of
+the queue has waited longer than the discard timer, the new packet is
+dropped. Because \texttt{DiscardTimerMs} is 0, the timer equals the packet
+delay budget (PDB) of the QoS flow, 100 ms for \texttt{GBR\_CONV\_VOICE}. We
+counted these discards in every run from the module's log output, which does
+not change the results; the discarded fraction is $U_\mathrm{d}$. At low
+load, $U$ contains a residual of about 0.1\% from packets in flight at the
+end of the window.
+
+%% ---------------------------------------------------------------------------
+\section{Results and Discussion}\label{sec:results}
+
+\begin{table*}[t]
+\caption{Best-Effort Results of the Main Sweep (Mean $\pm$ 95\% CI over Ten Seeds; CIs Below 0.01 Omitted)}
+\label{tab:be}
+\centering
+\begin{tabular}{@{}rrrrrrr@{}}
+\toprule
+UEs & $\lambda_{\mathrm{BE}}$ (pkt/s) & Offered load $G$ (Mbps) & Throughput $S$ (Mbps)
+& Undelivered $U$ (\%) & Discarded $U_\mathrm{d}$ (\%) & Mean delay $\bar{D}$ (ms) \\
+\midrule
+%% BEGIN rows generated by results_v2/scripts/make_table.py
+2 & 1000 & 10.2 & 10.24 & 0.00 & 0.00 & 0.92 \\
+2 & 2500 & 25.6 & 25.58 & 0.07 & 0.00 & 0.82 \\
+2 & 5000 & 51.2 & 51.15 & 0.10 & 0.00 & 0.85 \\
+2 & 10\,000 & 102.4 & 102.23 & 0.17 & 0.00 & 0.90 \\
+2 & 12\,000 & 122.9 & 122.69 & 0.17 & 0.00 & 0.93 \\
+2 & 14\,000 & 143.4 & 143.12 & 0.17 & 0.00 & 0.94 \\
+2 & 16\,000 & 163.8 & 163.57 & 0.17 & 0.00 & 0.99$\pm$0.01 \\
+2 & 18\,000 & 184.3 & 181.96$\pm$3.09 & 1.28$\pm$1.68 & 0.00 & 4.53$\pm$5.24 \\
+2 & 20\,000 & 204.8 & 186.51$\pm$4.81 & 8.93$\pm$2.35 & 0.00 & 28.01$\pm$7.05 \\
+2 & 40\,000 & 409.6 & 186.49$\pm$4.82 & 54.47$\pm$1.18 & 38.17$\pm$1.28 & 93.22$\pm$2.43 \\
+\midrule
+4 & 1000 & 20.5 & 20.48 & 0.00 & 0.00 & 0.95 \\
+4 & 2500 & 51.2 & 51.17 & 0.07 & 0.00 & 0.85 \\
+4 & 5000 & 102.4 & 102.26$\pm$0.01 & 0.14$\pm$0.01 & 0.00 & 0.89$\pm$0.01 \\
+4 & 10\,000 & 204.8 & 184.35$\pm$5.51 & 9.98$\pm$2.69 & 0.00 & 31.22$\pm$8.09 \\
+4 & 20\,000 & 409.6 & 184.33$\pm$5.50 & 55.00$\pm$1.34 & 38.76$\pm$1.46 & 94.29$\pm$2.82 \\
+4 & 40\,000 & 819.2 & 184.35$\pm$5.51 & 77.50$\pm$0.67 & 74.43$\pm$2.11 & 217.12$\pm$10.23 \\
+%% END generated rows
+\midrule
+\multicolumn{7}{@{}l}{ULL flow, all BE loads: $S$ = 10.23 Mbps (2 UEs) and
+20.47 Mbps (4 UEs), $U \le 0.06\%$, $U_\mathrm{d}=0$, $\bar{D}$ = 0.36--0.42 ms
+(mean over seeds).} \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Table~\ref{tab:be} lists the results of the main sweep, and
+Figs.~\ref{fig:thr}--\ref{fig:dbe} show them, together with the eight-UE
+cell, as a function of the aggregate BE offered load $G$.
+Table~\ref{tab:ext} summarizes the additional experiments at
+$G=409.6$ Mbps.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figs/throughput_be.pdf}
+\caption{Aggregate BE throughput versus aggregate BE offered load (log--log
+axes). Error bars show 95\% CIs over ten seeds; the dotted line marks
+throughput equal to the offered load.}
+\label{fig:thr}
+\end{figure}
+
+\subsection{Throughput and Saturation}
+Up to an aggregate BE load of 102.4 Mbps the cell delivers practically the
+entire offered load (Fig.~\ref{fig:thr}). At 163.8 Mbps it still does so for
+every seed. At 184.3 Mbps the eight seeds with the higher plateau still
+deliver the full load (0.17\% undelivered, 1.05 ms), while the two seeds with
+the lower plateau are saturated (5.7\% undelivered, 18.4 ms). Saturation
+therefore begins when the aggregate load exceeds the plateau of the run,
+about 174 or 190 Mbps; beyond it the throughput stays flat at
+184.3--186.5 Mbps on average for every higher load and UE count. For
+comparison, the approximate peak-rate formula of 3GPP TS~38.306
+\cite{ts38306} with one layer, 64QAM, code rate 948/1024, 66 PRBs,
+numerology 2 and 18\% overhead (FR2 downlink) gives
+$1\times6\times\frac{948}{1024}\times66\times12\times
+\frac{14\cdot2^{2}}{10^{-3}}\times0.82\approx202$ Mbps; the measured IP-layer
+plateau of 190 Mbps is about 94\% of it, the difference including control and
+reference-signal overhead.
+
+Across seeds, the plateau takes one of two values, 189--190 Mbps and
+173--174 Mbps (seeds 2 and 8, and seed 10 with four UEs). The lower value
+does not follow the UE distance. It occurs exactly in the runs in which a ULL
+UE measures a reference signal received power (RSRP) on BWP~1 that is more
+than 3 dB above that on BWP~0 and switches its primary BWP to BWP~1, which we
+verified in the RRC log; the gNB then schedules that UE's 10 Mbps ULL flow on
+the BE BWP, which reduces the BE plateau by about 16 Mbps. With the switch
+disabled, all ten seeds give 189.7 Mbps with two UEs and 189.1 Mbps with four
+UEs (Table~\ref{tab:ext}, Fig.~\ref{fig:seeds}). With four UEs the two BE UEs
+share the plateau almost equally (94.55 and 94.58 Mbps with seed 1).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figs/undelivered_be.pdf}
+\caption{BE undelivered fraction $U$ versus aggregate BE offered load. Error
+bars show 95\% CIs over ten seeds; dotted lines show the part discarded by
+the RLC discard rule ($U_\mathrm{d}$).}
+\label{fig:und}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figs/delay_be.pdf}
+\caption{BE mean delay versus aggregate BE offered load (log--log axes).
+Error bars show 95\% CIs over ten seeds.}
+\label{fig:dbe}
+\end{figure}
+
+\subsection{Undelivered Traffic and Delay}
+Below saturation, the BE undelivered fraction stays at or below 0.17\% and
+the mean delay between 0.82 and 0.99 ms (Figs.~\ref{fig:und}
+and~\ref{fig:dbe}). Once the cell saturates, $U$ follows the excess of the
+offered load over the plateau, $U \approx 1 - S/G$: about 9 to 10\% at
+204.8 Mbps, 55\% at 409.6 Mbps and 77.5\% at 819.2 Mbps. At 204.8 Mbps no
+packet is discarded within 0.6 s, because the head-of-line delay stays below
+100 ms. At 409.6 Mbps the RLC rule discards about 38\% of the BE packets
+(70\% of the undelivered traffic), and at 819.2 Mbps 74\% (96\%).
+
+The delay grows much faster than $U$: from below 1 ms to 28--31 ms at the
+first saturated level, 93--94 ms at 409.6 Mbps and 217 ms at 819.2 Mbps.
+If the queue starts empty and the load stays above the service rate, a
+packet that arrives at time $t$ waits about $(G-S)\,t/S$, and only packets
+that arrive before $S\,T_\mathrm{w}/G$ are delivered within the window, so
+\begin{equation}
+\bar{D} \approx \tfrac{1}{2}\, T_\mathrm{w} \left(1 - S/G\right) \label{eq:fluid}
+\end{equation}
+as long as no packet is discarded. At 204.8 Mbps, (\ref{eq:fluid}) gives
+26.8 and 30.0 ms, close to the measured 28.0 and 31.2 ms. At 409.6 Mbps it
+gives 164 ms, but the 100 ms discard timer limits the queue to a measured
+94 ms.
+
+\begin{table}[t]
+\caption{Additional Experiments: BE Results at $G=409.6$ Mbps (2 UEs Unless Noted; Mean $\pm$ 95\% CI over Ten Seeds)}
+\label{tab:ext}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Configuration & $S$ (Mbps) & $U$ (\%) & $U_\mathrm{d}$ (\%) & $\bar{D}$ (ms) \\
+\midrule
+%% BEGIN rows generated by revision_cr/scripts/make_tables_rev.py
+Baseline (Table~\ref{tab:be}) & 186.49$\pm$4.82 & 54.47$\pm$1.18 & 38.17$\pm$1.28 & 93.22$\pm$2.43 \\
+Non-GBR (PDB 300 ms) & 186.51$\pm$4.81 & 54.47$\pm$1.17 & 7.72$\pm$1.92 & 164.60$\pm$3.53 \\
+$T_\mathrm{w}=3$ s & 187.10$\pm$4.83 & 54.32$\pm$1.18 & 51.59$\pm$1.41 & 108.15$\pm$3.10 \\
+Non-GBR, $T_\mathrm{w}=3$ s & 187.13$\pm$4.81 & 54.32$\pm$1.18 & 44.55$\pm$1.15 & 297.54$\pm$8.00 \\
+BWP switch off & 189.69$\pm$0.01 & 53.69 & 37.32 & 91.61 \\
+BWP switch off, 4 UEs & 189.11$\pm$0.02 & 53.83 & 37.49 & 91.84$\pm$0.01 \\
+8 UEs (4 BE UEs) & 181.50$\pm$7.98 & 55.69$\pm$1.95 & 39.48$\pm$2.00 & 95.92$\pm$4.46 \\
+100 m, LOS & 189.69$\pm$0.01 & 53.69 & 37.32 & 91.61 \\
+100 m, NLOS & 73.67$\pm$41.05 & 82.02$\pm$10.02 & 70.79$\pm$11.30 & 222.86$\pm$53.93 \\
+100 m, NLOS, fading & 48.61$\pm$30.71 & 88.13$\pm$7.50 & 77.22$\pm$6.11 & 240.84$\pm$46.19 \\
+%% END generated rows
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{QoS Flow Type and Window Length}
+Table~\ref{tab:ext} separates what depends on the default QoS flow and the
+short window from what does not. With \texttt{NGBR\_VIDEO\_TCP\_DEFAULT}
+(300 ms PDB) the plateau and $U$ are unchanged, but only 7.7\% of the packets
+are discarded within 0.6 s and the mean delay is 164.6 ms, as predicted by
+(\ref{eq:fluid}) (163.4 ms) for an unlimited queue. With a 3 s window the
+plateau (187.1 Mbps) and $U$ (54.3\%) are again unchanged, the discarded
+fraction rises to 52\% (GBR) and 45\% (non-GBR), and the mean delay settles
+close to the PDB: 108 ms for 100 ms and 298 ms for 300 ms. At 204.8 Mbps the
+3 s window also yields discards (5.9\% GBR, 2.4\% non-GBR) and delays of
+55 and 116 ms instead of 28 ms. Hence the plateau and $U \approx 1-S/G$ are
+properties of the cell capacity, whereas the delay and $U_\mathrm{d}$ in
+overload are set by the discard timer (the PDB) and, in short windows, by
+(\ref{eq:fluid}); the 0.6 s delays of Table~\ref{tab:be} are transient values.
+
+\subsection{Effect of the Number of Users}
+The results follow the aggregate BE load rather than the number of UEs, and
+the curves overlap in Figs.~\ref{fig:thr}--\ref{fig:dbe}. At 204.8 Mbps, two,
+four and eight UEs give 186.5, 184.4 and 181.5 Mbps, 8.9, 10.0 and 11.4\%
+undelivered, and 28.0, 31.2 and 34.5 ms, with overlapping CIs; the same holds
+at 409.6 Mbps (Table~\ref{tab:ext}). The slightly lower mean with more UEs is
+consistent with the switch mechanism: with eight UEs (four ULL UEs), one ULL
+UE switches in seeds 8 and 10 (171.9 Mbps) and two in seed 2 (156.0 Mbps),
+as the RRC log confirms.
+For the same load per UE, a cell with more UEs therefore saturates earlier,
+because its aggregate load is higher.
+
+\subsection{Low-Latency Flow and the BWP Switch}\label{sec:ull}
+The ULL flow is practically unaffected by BE overload (Table~\ref{tab:be}):
+its throughput stays at 10.23 Mbps (two UEs) and 20.47 Mbps (four UEs), its
+undelivered fraction at or below 0.06\%, and no ULL packet is discarded. For
+eight of ten seeds its delay is 0.28 ms at every BE load. In seeds 2 and 8 it
+is 0.79 ms even with almost no BE traffic (1 packet/s) and rises with BE load
+to 0.98 ms; with four UEs the mean over the two ULL UEs is 0.54--0.63 ms in
+the seeds with a switch. This small coupling has the same cause as the lower
+plateau: the switched ULL UE is served on BWP~1, whose numerology-2 slots are
+four times longer, and it shares that BWP with the overloaded BE flow, so the
+NR PHY trace of seed 2 shows no ULL transport block on BWP~0. With the
+switch disabled, the ULL delay is 0.28 ms for every seed and every BE load
+with two and four UEs. Isolation by BWP thus holds only while the UE stays on
+its intended BWP.
+
+\begin{table}[t]
+\caption{Asymmetric Overload (4 UEs): Victim at 10.24 Mbps and Overloading UE at 409.6 Mbps (Mean $\pm$ 95\% CI over Ten Seeds; Harmed: Seeds with Victim $U>1\%$)}
+\label{tab:asym}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2pt}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+& \multicolumn{3}{c}{Victim} & \multicolumn{2}{c}{Overloading UE} \\
+\cmidrule(lr){2-4}\cmidrule(l){5-6}
+Scheduler, channel & $S$ (Mbps) & $U$ (\%) & harmed & $S$ (Mbps) & $U_\mathrm{d}$ (\%) \\
+\midrule
+%% BEGIN rows generated by revision_cr/scripts/make_tables_rev.py
+RR, $\le$4.2 m & 10.24 & 0.00 & 0/10 & 172.57$\pm$5.51 & 41.81$\pm$1.32 \\
+PF, $\le$4.2 m & 10.24 & 0.00 & 0/10 & 172.57$\pm$5.51 & 41.81$\pm$1.32 \\
+RR, NLOS & 10.23$\pm$0.01 & 0.07$\pm$0.06 & 0/10 & 37.60$\pm$21.21 & 80.46$\pm$3.05 \\
+PF, NLOS & 10.23$\pm$0.01 & 0.05$\pm$0.06 & 0/10 & 37.60$\pm$21.21 & 80.46$\pm$3.05 \\
+MR, NLOS & 7.17$\pm$3.54 & 30.02$\pm$34.55 & 3/10 & 46.07$\pm$28.88 & 78.03$\pm$6.95 \\
+%% END generated rows
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Asymmetric Overload and the Scheduler}\label{sec:victim}
+In the asymmetric experiment the victim receives 10.24 Mbps while the other
+BE UE offers 102.4, 204.8 or 409.6 Mbps. Under RR near the gNB the victim
+receives its full load in all 30 runs with a mean delay of 0.925 ms, the same
+as a single BE UE at this rate in an unloaded cell, while the overloading UE
+obtains $172.6\pm5.5$ Mbps and carries all RLC discards
+(Table~\ref{tab:asym}). PF gives the same result (differences below
+0.02 Mbps and 0.03 ms in all runs). A plausible reason is that near the gNB
+the UEs use the same, highest MCS (MCS 28 in the PHY trace of seed 1), so
+with a single backlogged UE both schedulers serve the victim whenever it has
+data and give the rest to the overloading UE. In the NLOS channel the UEs
+have different channel qualities, and the overloading UE obtains 3 to
+100 Mbps depending on the seed; RR and PF still protect the victim in all
+seeds (mean delay below 2 ms). Under MR, which serves the UE with the best channel, the
+victim receives nothing in three of ten seeds (seeds 2, 4 and 5) at 409.6 Mbps
+and is also harmed at 102.4 Mbps, although with the reference load of
+1 Mbps it receives its full rate in every seed. Whether an overloading flow
+harms other users on the same BWP thus depends on the scheduler and on the
+relative channel quality, and not only on the load.
+
+\subsection{Distance and Channel Condition}
+At 100 m in LOS with shadowing, all ten seeds give the same plateau of
+189.7 Mbps (Fig.~\ref{fig:seeds}), the value of the near-gNB runs without
+switch, and the RRC log shows no BWP switch, so the two plateau values do
+not appear. In NLOS with
+shadowing the plateau ranges from 5.3 to 154.5 Mbps across seeds and the cell
+already saturates at 51.2 Mbps in four seeds; time-varying fading lowers it
+further (3.1 to 121.1 Mbps). The relation $U\approx1-S/G$ and the
+discard-limited delay still hold (Table~\ref{tab:ext}), but the plateau of
+about 185 Mbps is specific to the near-gNB LOS geometry. The CIs of the NLOS
+cases mainly reflect shadowing, which the seeds now also change.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figs/plateau_seeds.pdf}
+\caption{BE throughput of each seed at $G=409.6$ Mbps (2 UEs) for the
+baseline and the additional configurations; bars show the mean and its 95\%
+CI.}
+\label{fig:seeds}
+\end{figure}
+
+\subsection{Implications for Volumetric Flooding}
+We did not model attack traffic, an attacker strategy or a detector, so the
+following are implications of controlled overload only. From the cell's point
+of view, a volumetric flood towards a user is an excessive offered load
+\cite{mirkovic2004}. In our runs such load cannot raise the throughput above
+the plateau, inflates the delay of the flow that carries it up to about the
+PDB, and is largely discarded by the RLC rule. Its effect on other users
+depends on the scheduler (Table~\ref{tab:asym}) and on BWP routing: a
+dedicated BWP isolated the ULL flow only while its UE did not switch BWP.
+The sharp and reproducible change in delay and discards at saturation could
+serve as a feature for anomaly detection, complementing traffic-level
+features \cite{sousa2023,siriwardhana2025nidd}; we did not evaluate this.
+Real attacks may also exploit signalling or the radio layer \cite{lichtman2016}.
+
+\subsection{Limitations}
+The study uses a single cell and constant-rate UDP traffic. The main sweep
+uses UEs within 4.2 m of the gNB in a static LOS channel, where the seeds
+only change the positions and the results fall into two groups; the
+additional experiments cover 100 m LOS and NLOS with shadowing and one fading
+case, but not cell-edge geometries, interference from other cells or
+mobility beyond 3 m/s. Only two QoS flow types, windows of 0.6 and 3 s, and
+three schedulers of the module (RR, PF, MR) were tested, not QoS-aware
+schedulers \cite{koutlia2023xr}. Eight UEs is the largest cell, and the finer
+load grid around saturation was run only for two UEs. The BWP-switch effect
+depends on the RSRP-based switch of nr v5.3 and its 3 dB default hysteresis.
+
+%% ---------------------------------------------------------------------------
+\section{Conclusion and Future Work}\label{sec:concl}
+Using ns-3 and 5G-LENA, we measured how a single 5G NR cell responds to
+increasing downlink BE load. Near the gNB, the cell delivers the full load
+with sub-millisecond delay until the aggregate load exceeds about 174 to
+190 Mbps and then holds this plateau, about 94\% of a TS~38.306 estimate. The
+lower value, and a small coupling of the low-latency delay to the BE load,
+are caused by a low-latency UE that switches its primary BWP to the BE BWP;
+without this switch all seeds give 189.7 Mbps and 0.28 ms. Beyond saturation
+the undelivered fraction follows $1-S/G$ for two, four and eight users,
+independently of the QoS flow and the window, while the RLC-discarded share
+and the delay are set by the PDB of the flow and the window length. A
+low-rate user on the overloaded BWP was protected by RR and PF scheduling but
+starved in three of ten NLOS seeds under MR scheduling. Future work will
+cover multi-cell and cell-edge scenarios with mobility, TCP traffic,
+QoS-aware schedulers, explicit attack models and overload-based anomaly
+detection.
+
+\section*{Data Availability}
+The simulation scripts, the generator of the extended example, the analysis
+and plotting scripts and all raw simulator outputs are available at
+\url{https://github.com/iremnurpirincci/5g-lena-overload-forisconf2026}.
+
+\section*{Declaration of Generative AI Use}
+The authors used Claude (Anthropic), a generative AI assistant, to help write
+and run the simulation, analysis and plotting scripts,
+to inspect the simulator source code, to analyse the simulation output, to
+draft and revise the text, and to check the bibliographic details. The AI
+tool did not generate any simulation results or data: all results were
+produced by ns-3 and 5G-LENA, and every reported number was computed by
+scripts from the raw simulator output. The authors reviewed and edited the
+final text and take full responsibility for the content of the paper.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

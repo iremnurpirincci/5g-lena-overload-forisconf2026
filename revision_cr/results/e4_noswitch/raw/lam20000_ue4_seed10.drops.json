@@ -1,0 +1,9 @@
+{
+ "hol": {
+  "BE_rnti2": 4496,
+  "BE_rnti6": 4500
+ },
+ "buffer_full": {},
+ "returncode": 0,
+ "cmd": "ns3.49-nr-load-ext-default --lambdaBe=20000 --ueNumPergNb=4 --RngRun=10 --simTag=lam20000_ue4_seed10.txt --outputDir=/sessions/rcw-01azcjwzmwxuplhnnr9xnatl/mnt/ns3-5g/revision_cr/results/e4_noswitch/raw/ --ns3::NrUeRrc::BwpSwitchHysteresis=1000"
+}

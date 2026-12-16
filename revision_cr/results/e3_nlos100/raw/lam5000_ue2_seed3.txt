@@ -1,0 +1,22 @@
+Flow 1 (1.0.0.2:49153 -> 7.0.0.2:1234) proto UDP
+  Tx Packets: 6000
+  Tx Bytes:   768000
+  TxOffered:  10.240000 Mbps
+  Rx Bytes:   767616
+  Throughput: 10.234880 Mbps
+  Mean delay:  0.289450 ms
+  Mean jitter:  0.030037 ms
+  Rx Packets: 5997
+Flow 2 (1.0.0.2:49154 -> 7.0.0.3:1235) proto UDP
+  Tx Packets: 3000
+  Tx Bytes:   3840000
+  TxOffered:  51.200000 Mbps
+  Rx Bytes:   3833600
+  Throughput: 51.114667 Mbps
+  Mean delay:  0.915482 ms
+  Mean jitter:  0.095883 ms
+  Rx Packets: 2995
+
+
+  Mean flow throughput: 30.674773
+  Mean flow delay: 0.602466

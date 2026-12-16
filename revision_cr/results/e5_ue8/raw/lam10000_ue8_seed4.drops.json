@@ -1,0 +1,11 @@
+{
+ "hol": {
+  "BE_rnti2": 2271,
+  "BE_rnti15": 2271,
+  "BE_rnti21": 2271,
+  "BE_rnti26": 2271
+ },
+ "buffer_full": {},
+ "returncode": 0,
+ "cmd": "ns3.49-nr-load-ext-default --lambdaBe=10000 --ueNumPergNb=8 --RngRun=4 --simTag=lam10000_ue8_seed4.txt --outputDir=/sessions/rcw-01azcjwzmwxuplhnnr9xnatl/mnt/ns3-5g/revision_cr/results/e5_ue8/raw/"
+}

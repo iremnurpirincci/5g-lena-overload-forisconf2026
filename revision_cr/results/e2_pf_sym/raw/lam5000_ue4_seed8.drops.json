@@ -1,0 +1,6 @@
+{
+ "hol": {},
+ "buffer_full": {},
+ "returncode": 0,
+ "cmd": "ns3.49-nr-load-ext-default --lambdaBe=5000 --ueNumPergNb=4 --RngRun=8 --simTag=lam5000_ue4_seed8.txt --outputDir=/sessions/rcw-01azcjwzmwxuplhnnr9xnatl/mnt/ns3-5g/revision_cr/results/e2_pf_sym/raw/ --scheduler=PF"
+}

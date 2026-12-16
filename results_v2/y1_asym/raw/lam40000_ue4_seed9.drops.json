@@ -1,0 +1,8 @@
+{
+ "hol": {
+  "BE_rnti5": 9760
+ },
+ "buffer_full": {},
+ "returncode": 0,
+ "cmd": "/Users/iremnurpirincci/ns3-5g/ns-3-dev/build/scratch/ns3.49-nr-asym-attack-default --lambdaBe=40000 --ueNumPergNb=4 --RngRun=9 --simTag=lam40000_ue4_seed9.txt --outputDir=/Users/iremnurpirincci/ns3-5g/results_v2/y1_asym/raw/ --lambdaBeVictim=1000"
+}

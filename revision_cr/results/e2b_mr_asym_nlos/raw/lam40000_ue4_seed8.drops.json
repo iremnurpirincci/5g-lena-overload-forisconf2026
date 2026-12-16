@@ -1,0 +1,8 @@
+{
+ "hol": {
+  "BE_rnti2": 19703
+ },
+ "buffer_full": {},
+ "returncode": 0,
+ "cmd": "ns3.49-nr-load-ext-default --lambdaBe=40000 --ueNumPergNb=4 --RngRun=8 --simTag=lam40000_ue4_seed8.txt --outputDir=/sessions/rcw-01azcjwzmwxuplhnnr9xnatl/mnt/ns3-5g/revision_cr/results/e2b_mr_asym_nlos/raw/ --scheduler=MR --lambdaBeVictim=1000 --ueOffsetX=100 --condition=NLOS --shadowing=1"
+}

@@ -1,0 +1,6 @@
+{
+ "hol": {},
+ "buffer_full": {},
+ "returncode": 0,
+ "cmd": "ns3.49-nr-load-ext-default --lambdaBe=1000 --ueNumPergNb=4 --RngRun=3 --simTag=lam1000_ue4_seed3.txt --outputDir=/sessions/rcw-01azcjwzmwxuplhnnr9xnatl/mnt/ns3-5g/revision_cr/results/e4_noswitch/raw/ --ns3::NrUeRrc::BwpSwitchHysteresis=1000"
+}

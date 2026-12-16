@@ -1,0 +1,9 @@
+{
+ "hol": {
+  "BE_rnti2": 18890,
+  "BE_rnti6": 18890
+ },
+ "buffer_full": {},
+ "returncode": 0,
+ "cmd": "ns3.49-nr-load-ext-default --lambdaBe=40000 --ueNumPergNb=4 --RngRun=10 --simTag=lam40000_ue4_seed10.txt --outputDir=/sessions/rcw-01azcjwzmwxuplhnnr9xnatl/mnt/ns3-5g/revision_cr/results/e2_pf_sym/raw/ --scheduler=PF"
+}

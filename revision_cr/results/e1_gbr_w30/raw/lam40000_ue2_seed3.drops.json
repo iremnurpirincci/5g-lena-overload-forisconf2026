@@ -1,0 +1,8 @@
+{
+ "hol": {
+  "BE_rnti2": 60782
+ },
+ "buffer_full": {},
+ "returncode": 0,
+ "cmd": "ns3.49-nr-load-ext-default --lambdaBe=40000 --ueNumPergNb=2 --RngRun=3 --simTag=lam40000_ue2_seed3.txt --outputDir=/home/claude/rev/results/e1_gbr_w30/raw/ --simTime=3400ms"
+}

@@ -1,0 +1,6 @@
+{
+ "hol": {},
+ "buffer_full": {},
+ "returncode": 0,
+ "cmd": "/Users/iremnurpirincci/ns3-5g/ns-3-dev/build/contrib/nr/examples/ns3.49-cttc-nr-demo-default --lambdaBe=1000 --ueNumPergNb=2 --RngRun=9 --simTag=lam1000_ue2_seed9.txt --outputDir=/Users/iremnurpirincci/ns3-5g/results_v2/y2/raw/"
+}

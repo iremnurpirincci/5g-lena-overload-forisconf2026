@@ -1,0 +1,31 @@
+{
+ "lams": [
+  5000,
+  10000,
+  20000,
+  40000
+ ],
+ "ues": [
+  2
+ ],
+ "seeds": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10
+ ],
+ "args": [
+  "--ueOffsetX=100",
+  "--condition=NLOS",
+  "--shadowing=1",
+  "--ueSpeed=3",
+  "--chUpdateMs=10"
+ ],
+ "binary": "ns3.49-nr-load-ext-default"
+}

@@ -1,0 +1,6 @@
+{
+ "hol": {},
+ "buffer_full": {},
+ "returncode": 0,
+ "cmd": "ns3.49-nr-load-ext-default --lambdaBe=20000 --ueNumPergNb=2 --RngRun=7 --simTag=lam20000_ue2_seed7.txt --outputDir=/home/claude/rev/results/e1_ngbr_w30/raw/ --beQos=NGBR_VIDEO_TCP_DEFAULT --simTime=3400ms"
+}

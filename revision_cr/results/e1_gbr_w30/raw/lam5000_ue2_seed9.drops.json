@@ -1,0 +1,6 @@
+{
+ "hol": {},
+ "buffer_full": {},
+ "returncode": 0,
+ "cmd": "ns3.49-nr-load-ext-default --lambdaBe=5000 --ueNumPergNb=2 --RngRun=9 --simTag=lam5000_ue2_seed9.txt --outputDir=/home/claude/rev/results/e1_gbr_w30/raw/ --simTime=3400ms"
+}

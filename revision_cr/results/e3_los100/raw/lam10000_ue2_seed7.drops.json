@@ -1,0 +1,6 @@
+{
+ "hol": {},
+ "buffer_full": {},
+ "returncode": 0,
+ "cmd": "ns3.49-nr-load-ext-default --lambdaBe=10000 --ueNumPergNb=2 --RngRun=7 --simTag=lam10000_ue2_seed7.txt --outputDir=/sessions/rcw-01azcjwzmwxuplhnnr9xnatl/mnt/ns3-5g/revision_cr/results/e3_los100/raw/ --ueOffsetX=100 --condition=LOS --shadowing=1"
+}

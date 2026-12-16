@@ -1,0 +1,8 @@
+{
+ "hol": {
+  "BE_rnti2": 2436
+ },
+ "buffer_full": {},
+ "returncode": 0,
+ "cmd": "ns3.49-nr-load-ext-default --lambdaBe=20000 --ueNumPergNb=4 --RngRun=2 --simTag=lam20000_ue4_seed2.txt --outputDir=/sessions/rcw-01azcjwzmwxuplhnnr9xnatl/mnt/ns3-5g/revision_cr/results/e2_rr_asym/raw/ --lambdaBeVictim=1000"
+}
