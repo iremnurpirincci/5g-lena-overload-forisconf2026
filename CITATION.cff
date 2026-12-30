@@ -1,0 +1,26 @@
+cff-version: 1.2.0
+message: "If you use this material, please cite the paper below."
+title: "Downlink overload in a 5G NR cell simulated with ns-3 5G-LENA: scripts and raw outputs"
+type: software
+authors:
+  - family-names: "Pirinççi"
+    given-names: "İrem Nur"
+    affiliation: "Department of Computer Engineering, Yalova University"
+  - family-names: "Özen"
+    given-names: "Yunus"
+    affiliation: "Department of Computer Engineering, Yalova University"
+repository-code: "https://github.com/iremnurpirincci/5g-lena-overload-forisconf2026"
+license: GPL-2.0-only
+preferred-citation:
+  type: conference-paper
+  title: "Impact of Offered Load on Throughput, Undelivered Traffic and Delay in a 5G NR Cell Simulated with ns-3 5G-LENA"
+  authors:
+    - family-names: "Pirinççi"
+      given-names: "İrem Nur"
+    - family-names: "Özen"
+      given-names: "Yunus"
+  collection-title: "ForisConf December 2026 - International Conference on Free and Open Research in Interdisciplinary Studies"
+  conference:
+    name: "ForisConf December 2026"
+  year: 2026
+  month: 12

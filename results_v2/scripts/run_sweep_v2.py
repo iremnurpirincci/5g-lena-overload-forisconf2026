@@ -18,7 +18,9 @@ Usage: python3 run_sweep_v2.py --name y2 --lams 1000,2500,... --ues 2,4 --seeds 
 import argparse, itertools, json, os, re, subprocess
 from concurrent.futures import ThreadPoolExecutor
 
-NS3 = "/Users/iremnurpirincci/ns3-5g/ns-3-dev"
+BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # results_v2/
+# ns-3-dev next to this repository by default; override with the NS3_DIR environment variable
+NS3 = os.environ.get("NS3_DIR", os.path.join(os.path.dirname(BASE), "ns-3-dev"))
 BIN = NS3 + "/build/contrib/nr/examples/ns3.49-cttc-nr-demo-default"
 FUNC_RE = re.compile(r"NrRlcUm:DoTransmitPdcpPdu\(0x[0-9a-f]+, (\d+), (\d+), (\d+)\)")
 
@@ -70,7 +72,7 @@ def main():
     ap.add_argument("--extra", default="")
     ap.add_argument("--jobs", type=int, default=7)
     a = ap.parse_args()
-    outdir = f"/Users/iremnurpirincci/ns3-5g/results_v2/{a.name}"
+    outdir = f"{BASE}/{a.name}"
     os.makedirs(outdir + "/raw", exist_ok=True)
     combos = [(l, u, s, outdir, a.binary, a.extra.split() if a.extra else [])
               for l, u, s in itertools.product([int(x) for x in a.lams.split(",")],

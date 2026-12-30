@@ -2,7 +2,7 @@
 """Figures for the paper from results_v2/<name>/summary.csv (x axis: aggregate BE offered load).
 Error bars: 95% confidence interval of the mean over seeds (t distribution).
 Usage: python3 plot_v2.py <name>[,<name2>...] <outdir>"""
-import sys
+import os, sys
 import pandas as pd
 import matplotlib
 matplotlib.use("Agg")
@@ -15,7 +15,8 @@ plt.rcParams.update({"font.size": 8, "axes.labelsize": 8, "legend.fontsize": 7.5
                      "font.family": "serif", "font.serif": ["Times New Roman", "Times", "DejaVu Serif"],
                      "savefig.bbox": "tight", "savefig.pad_inches": 0.02})
 name, out = sys.argv[1], sys.argv[2]
-df = pd.concat([pd.read_csv(f"/Users/iremnurpirincci/ns3-5g/results_v2/{n}/summary.csv")
+B = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # results_v2/
+df = pd.concat([pd.read_csv(f"{B}/{n}/summary.csv")
                 for n in name.split(",")], ignore_index=True)
 be = df[df.type == "BE"].copy()
 ull = df[df.type == "ULL"].copy()
