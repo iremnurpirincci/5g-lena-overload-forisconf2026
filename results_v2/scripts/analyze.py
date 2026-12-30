@@ -17,7 +17,7 @@ import csv, glob, json, os, re, statistics, sys
 from scipy import stats
 
 T_W = 0.6
-BASE = "/Users/iremnurpirincci/ns3-5g/results_v2"
+BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # results_v2/
 FLOW = re.compile(r"Flow\s+\d+\s+\(([\d.]+):\d+\s*->\s*([\d.]+):(\d+)\)")
 KV = re.compile(r"^\s*(Tx Packets|Tx Bytes|Rx Bytes|Mean delay|Rx Packets):\s*([-\d.eE+]+)")
 TYPE = {1234: "ULL", 1235: "BE"}

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Cross-check every number quoted in main.tex against the raw-derived CSVs."""
-import csv, glob, json, re, statistics, sys
-B = "/Users/iremnurpirincci/ns3-5g/results_v2"
+import csv, glob, json, os, re, statistics, sys
+B = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # results_v2/
 sys.path.insert(0, B + "/scripts")
 from analyze import parse
 def load(n, f="summary.csv"): return list(csv.DictReader(open(f"{B}/{n}/{f}")))
@@ -61,7 +61,7 @@ chk("per-UE overload ratio 819.2 (>4)", 409.6/(g("BE",4,40000,"S_mean")/2), 4, 5
 chk("S 204.8 2UE 186.5", g("BE",2,20000,"S_mean"), 186.45, 186.55); chk("S 204.8 4UE 184.4", g("BE",4,10000,"S_mean"), 184.3, 184.4)
 # ULL
 ull = [S[k] for k in S if k[0]=="ULL"]
-chk("ULL max U %", max(100*float(r["U_mean"]) for r in ull), 0, 0.06)
+chk("ULL max U %", max(100*float(r["U_mean"]) for r in ull), 0, 0.06 + 1e-9)  # 1e-9: float rounding
 chk("ULL discards", sum(float(r["Dr_mean"]) for r in ull), 0, 0)
 chk("ULL min D", min(float(r["D_mean"]) for r in ull), 0.355, 0.365); chk("ULL max D", max(float(r["D_mean"]) for r in ull), 0.415, 0.425)
 ullr = [r for r in load("y2","runs.csv") if r["type"]=="ULL"]
